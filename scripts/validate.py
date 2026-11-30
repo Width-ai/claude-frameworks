@@ -39,6 +39,16 @@ GUIDE_SECTIONS = [
 BUNDLED_PATH_RE = re.compile(
     r"(?<![\w/.-])(?:references|scripts|assets)/[A-Za-z0-9_./-]*[A-Za-z0-9_-]"
 )
+# A main guide ties an area's skills together. Its file name is the area's main keyword.
+MAIN_GUIDE_SECTIONS = [
+    ("## What is <keyword>?", r"^## What is .+\?\s*$"),
+    ("## What you can do with it", r"^## What you can do with it\s*$"),
+    ("## The skills", r"^## The skills\s*$"),
+    ("## How it works", r"^## How it works\s*$"),
+    ("## What makes it reliable", r"^## What makes it reliable\s*$"),
+    ("## Getting started", r"^## Getting started\s*$"),
+    ("## FAQ", r"^## FAQ\s*$"),
+]
 VERSION_ROW_RE = re.compile(r"(?m)^\|\s*\*\*Version\*\*\s*\|\s*([^|]*?)\s*\|\s*$")
 IGNORED_FILES = {".DS_Store", "Thumbs.db"}
 SHARED_RE = re.compile(r"^# Shared module\. Canonical copy: (\S+)")
@@ -234,6 +244,42 @@ def check_guide(area: Path, skill_dir: Path, version: str | None) -> None:
         error(guide, f"Version row says {row.group(1)!r} but SKILL.md metadata.version is {version!r}")
 
 
+def check_main_guide(path: Path, area: str, skill_names: list[str], root_readme: str) -> None:
+    """The main guide for an area: guides/<area>/<main-keyword>.md."""
+    text = read(path)
+    check_text_rules(path, text, placeholders=True, em_dashes=True)
+    keyword = path.stem.replace("-", " ").lower()
+    if not NAME_RE.match(path.stem):
+        error(path, "main guide file names are the main keyword in lowercase kebab-case, such as claims-document-automation.md")
+    title = text.lstrip().split("\n", 1)[0]
+    if not title.startswith("# "):
+        error(path, "must start with a # title")
+    elif keyword not in title.lower():
+        error(path, f"title must contain the main keyword {keyword!r} (taken from the file name)")
+    what_is = re.search(r"(?m)^## What is (.+)\?\s*$", text)
+    if what_is and keyword not in what_is.group(1).lower():
+        error(path, f"the 'What is ...?' heading must ask about the main keyword: ## What is {keyword}?")
+    positions = []
+    for label, pattern in MAIN_GUIDE_SECTIONS:
+        found = re.search(f"(?m){pattern}", text)
+        if not found:
+            error(path, f"is missing the section {label!r}")
+        else:
+            positions.append(found.start())
+    if len(positions) == len(MAIN_GUIDE_SECTIONS) and positions != sorted(positions):
+        error(path, "sections are out of order. Follow templates/main-guide-template.md.")
+    if f"](../../{area}/)" not in text:
+        error(path, f"is missing a link to the area folder ../../{area}/")
+    for name in skill_names:
+        if f"]({name}.md" not in text:
+            error(path, f"must link to the guide for {name} as ]({name}.md)")
+    area_readme = ROOT / area / "README.md"
+    if area_readme.exists() and f"../guides/{area}/{path.name}" not in read(area_readme):
+        error(area_readme, f"must link to the main guide ../guides/{area}/{path.name}")
+    if f"guides/{area}/{path.name}" not in root_readme:
+        error(ROOT / "README.md", f"must link to the main guide guides/{area}/{path.name}")
+
+
 def main() -> int:
     root_readme_path = ROOT / "README.md"
     root_readme = read(root_readme_path) if root_readme_path.exists() else ""
@@ -308,18 +354,35 @@ def main() -> int:
         elif path.resolve() != canonical.resolve() and path.read_bytes() != canonical.read_bytes():
             error(path, f"differs from its canonical copy {match.group(1)}. Edit the canonical copy, then run python3 scripts/sync_shared.py.")
 
-    # Every guide needs a skill.
+    # Every guide needs a skill, except one main guide per area.
     guides_dir = ROOT / "guides"
     skill_keys = {(a.name, s.name) for a, s in skills}
+    area_skills: dict[str, list[str]] = {a.name: [] for a in areas}
+    for a, s in skills:
+        area_skills[a.name].append(s.name)
+    main_guides: dict[str, list[Path]] = {}
     if guides_dir.exists():
         for path in sorted(guides_dir.rglob("*")):
             if path.is_dir() or path.name in IGNORED_FILES or path == guides_readme:
                 continue
             parts = path.relative_to(guides_dir).parts
             if len(parts) != 2 or path.suffix != ".md":
-                error(path, "guides go at guides/<area>/<skill-name>.md")
+                error(path, "guides go at guides/<area>/<skill-name>.md, or guides/<area>/<main-keyword>.md for the main guide")
+            elif parts[0] not in area_skills:
+                error(path, f"is in guides/{parts[0]}/, but there's no {parts[0]} area")
             elif (parts[0], path.stem) not in skill_keys:
-                error(path, f"has no matching skill at {parts[0]}/{path.stem}/SKILL.md")
+                main_guides.setdefault(parts[0], []).append(path)
+    for area, names in area_skills.items():
+        found = main_guides.get(area, [])
+        if len(found) > 1:
+            for path in found:
+                error(path, f"is not a skill guide, and {area} can have only one main guide. "
+                      f"Rename it to match a skill, or keep one main guide.")
+        elif found:
+            check_main_guide(found[0], area, names, root_readme)
+        elif len(names) >= 2:
+            error(ROOT / "guides" / area, f"has {len(names)} skill guides and no main guide. "
+                  "Create guides/<area>/<main-keyword>.md from templates/main-guide-template.md.")
 
     if errors:
         print(f"Found {len(errors)} problem(s):\n")

@@ -2,6 +2,8 @@
 
 Skills for work at insurance carriers, adjusting firms, and agencies, and for the contractors, public adjusters, and law firms who work with them: reading claim documents, extracting claim facts, reviewing estimates, and reviewing claim files.
 
+**Main guide:** [Claims Document Automation with Claude](../guides/insurance/claims-document-automation.md), how the four claims skills work together, with a worked example.
+
 **Belongs here:** skills built around insurance documents and processes, such as claims, policies and quotes, coverage comparisons, submissions, renewals, and certificates. Marketing for an insurance business goes in [claude-marketing-skills](https://github.com/Width-ai/claude-marketing-skills).
 
 ## Skills

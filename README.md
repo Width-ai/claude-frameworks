@@ -4,7 +4,7 @@ Open-source Claude skills for the everyday work businesses run on, grouped by in
 
 Each skill is a folder of instructions and reference files that Claude loads when a request calls for it, so you get the same process and the same quality checks every time instead of re-explaining the job in every chat.
 
-Every skill comes with a guide that explains what it does, how it works, how to install it, how to use it, and how to fix common problems.
+Every skill comes with a guide that explains what it does, how it works, how to install it, how to use it, and how to fix common problems. Every area with more than one skill also has a main guide that ties its skills together.
 
 Built by [Width.ai](https://width.ai). Also see our [Claude marketing skills](https://github.com/Width-ai/claude-marketing-skills) and [n8n workflow templates](https://github.com/Width-ai/n8n-workflows).
 
@@ -12,13 +12,15 @@ Built by [Width.ai](https://width.ai). Also see our [Claude marketing skills](ht
 
 | Area | What's in it |
 |---|---|
-| [Insurance](insurance/) | Claims document automation: reading claim files (PDFs, Xactimate estimates, spreadsheets, photos, emails), extracting claim facts with citations, reviewing and comparing estimates, and claim file reviews |
+| [Insurance](insurance/) | [Claims document automation](guides/insurance/claims-document-automation.md): reading claim files (PDFs, Xactimate estimates, spreadsheets, photos, emails), extracting claim facts with citations, reviewing and comparing estimates, and claim file reviews |
 
 More areas will be added as their first skills are ready.
 
 ## Skills
 
 ### Insurance
+
+Start with the main guide, **[Claims Document Automation with Claude](guides/insurance/claims-document-automation.md)**: what claims document automation is, how the four skills work together, a worked example on a sample claim, and how to get started.
 
 - **[claims-document-pipeline](insurance/claims-document-pipeline/)**: Turns a folder of claim documents into a claim workspace. Scripts read PDFs (with OCR for scans and the answers in fillable forms), Xactimate estimates (PDF reports, ESX, XML, CSV, and Excel), spreadsheets such as contents inventories, photos (EXIF date, GPS, duplicates, photos dated before the loss), emails with their attachments, and Word and ZIP files. Every page gets a document class, so mixed packets split into their parts, and the index lists what's locked, unreadable, or worth a look. ([Guide](guides/insurance/claims-document-pipeline.md))
 - **[claims-data-extraction](insurance/claims-data-extraction/)**: Extracts claim facts (claim and policy numbers, dates, policy period, limits and deductibles, estimate totals, amounts claimed and paid, parties, and deadlines) with the document, page, and exact quote behind each. A script checks every quote against its page and every fact against the other documents, and reports conflicts, a loss outside the policy period, and amounts that don't add up. ([Guide](guides/insurance/claims-data-extraction.md))
@@ -36,6 +38,7 @@ claude-frameworks/
 │       └── references/         detail Claude reads only when a step needs it
 ├── guides/
 │   └── <area>/
+│       ├── <main-keyword>.md   the main guide: how the area's skills work together
 │       └── <skill-name>.md     the guide for that skill
 ├── templates/                  starting points for new skills and guides
 ├── scripts/validate.py         checks names, metadata, guides, shared code, and the indexes
