@@ -13,6 +13,7 @@ Built by [Width.ai](https://width.ai). Also see our [Claude marketing skills](ht
 | Area | What's in it |
 |---|---|
 | [Insurance](insurance/) | [Claims document automation](guides/insurance/claims-document-automation.md): reading claim files (PDFs, Xactimate estimates, spreadsheets, photos, emails), extracting claim facts with citations, reviewing and comparing estimates, and claim file reviews |
+| [Finance](finance/) | Contract fee terms: drafting fee terms from signed contracts with page and clause citations, an approval step, and keeping HubSpot deals matched to the latest signed version |
 
 More areas will be added as their first skills are ready.
 
@@ -26,6 +27,10 @@ Start with the main guide, **[Claims Document Automation with Claude](guides/ins
 - **[claims-data-extraction](insurance/claims-data-extraction/)**: Extracts claim facts (claim and policy numbers, dates, policy period, limits and deductibles, estimate totals, amounts claimed and paid, parties, and deadlines) with the document, page, and exact quote behind each. A script checks every quote against its page and every fact against the other documents, and reports conflicts, a loss outside the policy period, and amounts that don't add up. ([Guide](guides/insurance/claims-data-extraction.md))
 - **[xactimate-estimate-review](insurance/xactimate-estimate-review/)**: Recomputes every line, room total, and coverage summary of an Xactimate or other estimate in code, and flags lines to look at: duplicates, removals with no replacement, depreciation on labor, non-recoverable depreciation, and missing O&P. It also compares two estimates line by line and splits the difference into items only in one estimate, quantity differences, and price differences. ([Guide](guides/insurance/xactimate-estimate-review.md))
 - **[claims-file-review](insurance/claims-file-review/)**: Checks a claim file against a checklist for the claim type (property water, fire, wind and hail, theft, auto, injury, liability), builds a dated timeline with a source for every date, and writes a claim file review with a snapshot, conflicts, open questions, and a draft list of information to request. ([Guide](guides/insurance/claims-file-review.md))
+
+### Finance
+
+- **[contract-fee-terms](finance/contract-fee-terms/)**: Reads signed contracts and amendments in approved Dropbox folders, drafts their fee terms (account, fee type, rate and basis, payment terms, channel partner and split, business line) into a Ledger with the page and clause behind each value, and writes them to the HubSpot deal only after a named approver approves. Amendments are compared with HubSpot and every difference is flagged, unusual terms are flagged instead of guessed, every HubSpot change is logged, and a script scores accuracy against hand-entered terms. ([Guide](guides/finance/contract-fee-terms.md))
 
 ## How the repo is organized
 
