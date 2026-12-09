@@ -1,0 +1,25 @@
+{
+  "name": "width-frameworks",
+  "owner": {
+    "name": "Width.ai"
+  },
+  "metadata": {
+    "description": "Claude skills, agents, and frameworks from Width.ai, by area.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "qualitative-analysis",
+      "source": "./qualitative-analysis",
+      "description": "Six qualitative analysis skills (interviews, surveys, focus groups, customer feedback, grounded theory, documents) and seven worker agents, with codebook checkpoints, blind agreement checks, and quote verification.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Width.ai"
+      },
+      "homepage": "https://github.com/Width-ai/claude-frameworks/tree/main/qualitative-analysis",
+      "license": "MIT",
+      "category": "research",
+      "keywords": ["qualitative analysis", "thematic analysis", "survey coding", "grounded theory"]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "qualitative-analysis",
+  "version": "1.0.0",
+  "description": "Qualitative analysis skills and worker agents for interviews, open-ended survey responses, focus groups, customer feedback, grounded theory studies, and documents, with codebook checkpoints, blind agreement checks, and quote verification.",
+  "author": {
+    "name": "Width.ai",
+    "url": "https://www.width.ai"
+  },
+  "homepage": "https://github.com/Width-ai/claude-frameworks/tree/main/qualitative-analysis",
+  "repository": "https://github.com/Width-ai/claude-frameworks",
+  "license": "MIT",
+  "keywords": ["qualitative analysis", "thematic analysis", "codebook", "survey coding", "focus groups", "voice of customer", "grounded theory", "content analysis", "inter-rater reliability"],
+  "skills": [
+    "./interview-thematic-analysis",
+    "./survey-open-end-coder",
+    "./focus-group-framework-matrix",
+    "./voice-of-customer-synthesis",
+    "./grounded-theory-coder",
+    "./document-content-analysis"
+  ],
+  "agents": [
+    "./agents/transcript-coder.md",
+    "./agents/codebook-merger.md",
+    "./agents/quote-verifier.md",
+    "./agents/second-coder.md",
+    "./agents/framework-charter.md",
+    "./agents/memo-writer.md",
+    "./agents/doc-chunker-coder.md"
+  ]
+}

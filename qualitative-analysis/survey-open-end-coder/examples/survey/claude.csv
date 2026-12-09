@@ -1,0 +1,11 @@
+response_id,codes,confidence,quote,coder
+R001,setup_friction;templates_valued;access_delay,medium,"IT had to approve the data connection",claude
+R002,access_delay,high,"We waited two weeks for access to our own warehouse data",claude
+R003,pricing,high,"the price is hard to justify",claude
+R004,summary_preferred,high,"The summary view is what my boss reads",claude
+R005,setup_friction,high,"I couldn't tell which permissions the connector needed",claude
+R006,,low,"I'd rather get the one-page summary than the full dashboard",claude
+R007,templates_valued,high,"Templates for the weekly review are great",claude
+R008,pricing;setup_friction,high,"Too expensive once you add a second workspace",claude
+R009,setup_friction;access_delay,high,"access requests sat in a queue",claude
+R010,summary_preferred,high,"Short summaries are perfect for leadership",claude

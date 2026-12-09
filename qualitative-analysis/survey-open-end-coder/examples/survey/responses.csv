@@ -1,0 +1,11 @@
+response_id,segment,nps,response
+R001,Promoter,9,"Setup took a while because IT had to approve the data connection, but the templates saved us days once we were in."
+R002,Detractor,3,"We waited two weeks for access to our own warehouse data. By then the trial was almost over."
+R003,Passive,7,"Honestly the price is hard to justify for a team our size."
+R004,Promoter,10,"The summary view is what my boss reads. I barely open the full report anymore."
+R005,Detractor,4,"Setup was confusing. I couldn't tell which permissions the connector needed."
+R006,Passive,8,"I'd rather get the one-page summary than the full dashboard every Monday."
+R007,Promoter,9,"Templates for the weekly review are great. We copied three of them on day one."
+R008,Detractor,2,"Too expensive once you add a second workspace, and the setup ate a whole afternoon."
+R009,Passive,7,"Getting the export to work took longer than it should have because access requests sat in a queue."
+R010,Promoter,9,"Short summaries are perfect for leadership. Nobody has time for the long version."

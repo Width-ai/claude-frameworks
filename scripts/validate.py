@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Validate the claude-frameworks repo.
 
-Checks every area, skill, and guide, and the README indexes that
-list them.
+Checks every area, skill, and guide, the README indexes that list
+them, shared files, and, for areas that are also Claude Code plugins,
+their agents and plugin manifests.
 
 Dependency-free, so it runs anywhere with Python 3.9 or later:
 
@@ -11,6 +12,7 @@ Dependency-free, so it runs anywhere with Python 3.9 or later:
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -41,7 +43,7 @@ BUNDLED_PATH_RE = re.compile(
 )
 # A main guide ties an area's skills together. Its file name is the area's main keyword.
 MAIN_GUIDE_SECTIONS = [
-    ("## What is <keyword>?", r"^## What is .+\?\s*$"),
+    ("## <a question about the keyword>?", r"^## .+\?\s*$"),
     ("## What you can do with it", r"^## What you can do with it\s*$"),
     ("## The skills", r"^## The skills\s*$"),
     ("## How it works", r"^## How it works\s*$"),
@@ -52,6 +54,11 @@ MAIN_GUIDE_SECTIONS = [
 VERSION_ROW_RE = re.compile(r"(?m)^\|\s*\*\*Version\*\*\s*\|\s*([^|]*?)\s*\|\s*$")
 IGNORED_FILES = {".DS_Store", "Thumbs.db"}
 SHARED_RE = re.compile(r"^# Shared module\. Canonical copy: (\S+)")
+SHARED_MD_RE = re.compile(r"^(?:<!--|#)\s*Shared file\. Canonical copy: (\S+?)\s*(?:-->)?\s*$")
+# Folders an area may hold besides skills, when the area is also a Claude Code plugin.
+PLUGIN_DIRS = {"agents", ".claude-plugin"}
+RESERVED_MARKETPLACES = {"claude-code-marketplace", "claude-code-plugins", "claude-plugins-official",
+                         "anthropic-marketplace", "anthropic-plugins", "agent-skills", "life-sciences"}
 EM_DASH = "\u2014"
 PLACEHOLDER = "TODO:"
 
@@ -256,9 +263,9 @@ def check_main_guide(path: Path, area: str, skill_names: list[str], root_readme:
         error(path, "must start with a # title")
     elif keyword not in title.lower():
         error(path, f"title must contain the main keyword {keyword!r} (taken from the file name)")
-    what_is = re.search(r"(?m)^## What is (.+)\?\s*$", text)
-    if what_is and keyword not in what_is.group(1).lower():
-        error(path, f"the 'What is ...?' heading must ask about the main keyword: ## What is {keyword}?")
+    first = re.search(r"(?m)^## (.+)\?\s*$", text)
+    if first and keyword not in first.group(1).lower():
+        error(path, f"the first section must be a question about the main keyword, such as ## What is {keyword}?")
     positions = []
     for label, pattern in MAIN_GUIDE_SECTIONS:
         found = re.search(f"(?m){pattern}", text)
@@ -280,6 +287,143 @@ def check_main_guide(path: Path, area: str, skill_names: list[str], root_readme:
         error(ROOT / "README.md", f"must link to the main guide guides/{area}/{path.name}")
 
 
+def shared_canonical(path: Path) -> str | None:
+    """The canonical file a shared .py or .md file names in its header, or None."""
+    head = read(path).split("\n", 3)[:3]
+    if path.suffix == ".py":
+        match = SHARED_RE.match(head[0])
+    else:
+        match = next((m for m in (SHARED_MD_RE.match(line.strip()) for line in head) if m), None)
+    return match.group(1) if match else None
+
+
+def load_json(path: Path):
+    try:
+        return json.loads(read(path))
+    except (OSError, ValueError) as exc:
+        error(path, f"isn't valid JSON: {exc}")
+        return None
+
+
+def plugin_path_ok(path: Path, value, field: str) -> bool:
+    if not isinstance(value, str) or not value.startswith("./") or ".." in value.split("/"):
+        error(path, f"{field} paths must be strings that start with ./ and don't use .. ({value!r})")
+        return False
+    return True
+
+
+def check_agents(area: Path, area_readme: str) -> list[str]:
+    """Agent files: agents/<name>.md with name and description frontmatter. Returns the agent names."""
+    names = []
+    for path in sorted((area / "agents").iterdir()):
+        if path.name in IGNORED_FILES:
+            continue
+        if path.suffix != ".md" or not path.is_file():
+            error(path, "only agent .md files belong in agents/")
+            continue
+        text = read(path)
+        check_text_rules(path, text, placeholders=True, em_dashes=False)
+        try:
+            meta = parse_frontmatter(text)
+        except ValueError as exc:
+            error(path, f"frontmatter: {exc}")
+            continue
+        name = meta.get("name", "")
+        if name != path.stem:
+            error(path, f"frontmatter name {name!r} must match the file name {path.stem!r}")
+        if not NAME_RE.match(path.stem):
+            error(path, "agent file names must be lowercase kebab-case")
+        description = meta.get("description", "")
+        if not isinstance(description, str) or not description.strip():
+            error(path, "frontmatter is missing description")
+        elif "<" in description or ">" in description:
+            error(path, "description can't contain angle brackets")
+        if f"agents/{path.name}" not in area_readme:
+            error(area / "README.md", f"must list the agent {path.stem} with a link to agents/{path.name}")
+        names.append(path.stem)
+    return names
+
+
+def check_plugin(area: Path, skill_dirs: list[Path], agent_names: list[str]) -> str | None:
+    """<area>/.claude-plugin/plugin.json: names the plugin and lists every skill and agent. Returns the name."""
+    path = area / ".claude-plugin" / "plugin.json"
+    extra = [p for p in (area / ".claude-plugin").iterdir() if p.name != "plugin.json" and p.name not in IGNORED_FILES]
+    for p in extra:
+        error(p, "only plugin.json belongs in an area's .claude-plugin/")
+    if not path.exists():
+        error(area / ".claude-plugin", "has no plugin.json")
+        return None
+    data = load_json(path)
+    if not isinstance(data, dict):
+        return None
+    name = data.get("name", "")
+    if not isinstance(name, str) or not NAME_RE.match(name):
+        error(path, "name must be lowercase kebab-case")
+    elif name.startswith("claude-") or "anthropic" in name:
+        error(path, f"name {name!r} can't start with claude- or contain anthropic")
+    if not data.get("description"):
+        error(path, "add a description")
+    skills = data.get("skills", [])
+    skills = [skills] if isinstance(skills, str) else skills
+    listed = set()
+    for value in skills if isinstance(skills, list) else []:
+        if plugin_path_ok(path, value, "skills"):
+            target = (area / value).resolve()
+            if not (target / "SKILL.md").exists():
+                error(path, f"skills entry {value} has no SKILL.md")
+            listed.add(target)
+    for skill_dir in skill_dirs:
+        if skill_dir.resolve() not in listed:
+            error(path, f"skills must list ./{skill_dir.name}")
+    agents = data.get("agents", [])
+    agents = [agents] if isinstance(agents, str) else agents
+    listed_agents = set()
+    for value in agents if isinstance(agents, list) else []:
+        if plugin_path_ok(path, value, "agents"):
+            if not (area / value).is_file():
+                error(path, f"agents entry {value} doesn't exist")
+            listed_agents.add(Path(value).stem)
+    for agent in agent_names:
+        if agents and agent not in listed_agents:
+            error(path, f"agents must list ./agents/{agent}.md (an agents list replaces the default agents/ scan)")
+    if (area / "bin").exists():
+        error(area / "bin", "a bin/ folder stops the plugin installing in Claude Cowork and claude.ai")
+    return name if isinstance(name, str) else None
+
+
+def check_marketplace(plugins: dict[str, Path]) -> None:
+    """.claude-plugin/marketplace.json at the root lists every area that is a plugin."""
+    path = ROOT / ".claude-plugin" / "marketplace.json"
+    if not path.exists():
+        if plugins:
+            error(ROOT / ".claude-plugin", "marketplace.json is missing; it must list " + ", ".join(sorted(plugins)))
+        return
+    data = load_json(path)
+    if not isinstance(data, dict):
+        return
+    name = data.get("name", "")
+    if not isinstance(name, str) or not re.match(r"^[A-Za-z0-9._-]+$", name or ""):
+        error(path, "name must use only letters, digits, dots, underscores, and hyphens")
+    elif name in RESERVED_MARKETPLACES or name.startswith(("anthropic-", "claudeai-", "claude-ai-")):
+        error(path, f"name {name!r} is reserved")
+    if not isinstance(data.get("owner"), dict) or not data["owner"].get("name"):
+        error(path, "needs owner.name")
+    entries = data.get("plugins", [])
+    seen = set()
+    for entry in entries if isinstance(entries, list) else []:
+        pname, source = entry.get("name", ""), entry.get("source", "")
+        if pname not in plugins:
+            error(path, f"plugin {pname!r} doesn't match any area's plugin.json name")
+        elif not isinstance(source, str) or (ROOT / source).resolve() != plugins[pname].resolve():
+            error(path, f"plugin {pname!r} source must be ./{plugins[pname].name}")
+        if not entry.get("description"):
+            error(path, f"plugin {pname!r} needs a description")
+        seen.add(pname)
+    for pname in plugins:
+        if pname not in seen:
+            error(path, f"must list the plugin {pname!r}")
+
+
 def main() -> int:
     root_readme_path = ROOT / "README.md"
     root_readme = read(root_readme_path) if root_readme_path.exists() else ""
@@ -299,6 +443,7 @@ def main() -> int:
     ]
     skills: list[tuple[Path, Path]] = []
     seen_names: dict[str, Path] = {}
+    plugins: dict[str, Path] = {}
 
     for area in areas:
         if not NAME_RE.match(area.name):
@@ -313,8 +458,9 @@ def main() -> int:
             area_readme = read(area_readme_path)
             check_text_rules(area_readme_path, area_readme, placeholders=True, em_dashes=True)
 
+        area_skill_dirs: list[Path] = []
         for child in sorted(area.iterdir()):
-            if child.name in IGNORED_FILES or child == area_readme_path:
+            if child.name in IGNORED_FILES or child == area_readme_path or (child.is_dir() and child.name in PLUGIN_DIRS):
                 continue
             if child.is_file():
                 error(child, "only README.md and skill folders belong in an area folder")
@@ -323,6 +469,7 @@ def main() -> int:
                 error(child, "has no SKILL.md. Skills go directly inside an area folder: <area>/<skill-name>/SKILL.md.")
                 continue
             skills.append((area, child))
+            area_skill_dirs.append(child)
 
             version = check_skill(area, child, seen_names)
             check_guide(area, child, version)
@@ -333,6 +480,16 @@ def main() -> int:
             if f"guides/{area.name}/{name}.md" not in root_readme:
                 error(root_readme_path, f"must list {name} in the Skills section with a link to guides/{area.name}/{name}.md")
 
+        agent_names = check_agents(area, area_readme) if (area / "agents").is_dir() else []
+        if (area / ".claude-plugin").is_dir():
+            plugin_name = check_plugin(area, area_skill_dirs, agent_names)
+            if plugin_name:
+                plugins[plugin_name] = area
+        elif agent_names:
+            error(area / "agents", "agents only load from a plugin. Add .claude-plugin/plugin.json to the area.")
+
+    check_marketplace(plugins)
+
     # A SKILL.md anywhere else won't be found by the indexes or installed the way the guides describe.
     skill_files = {child / "SKILL.md" for _, child in skills}
     for path in sorted(ROOT.rglob("SKILL.md")):
@@ -341,18 +498,18 @@ def main() -> int:
         if path not in skill_files:
             error(path, "is in the wrong place. Skills live at <area>/<skill-name>/SKILL.md.")
 
-    # Shared modules: every copy must match its canonical file. scripts/sync_shared.py copies them.
-    for path in sorted(ROOT.rglob("*.py")):
+    # Shared files: every copy must match its canonical file. scripts/sync_shared.py copies them.
+    for path in sorted(p for pattern in ("*.py", "*.md") for p in ROOT.rglob(pattern)):
         if any(part.startswith(".") or part in ("node_modules", "__pycache__") for part in path.relative_to(ROOT).parts):
             continue
-        match = SHARED_RE.match(read(path).split("\n", 1)[0])
-        if not match:
+        name = shared_canonical(path)
+        if not name:
             continue
-        canonical = ROOT / match.group(1)
+        canonical = ROOT / name
         if not canonical.exists():
-            error(path, f"names a canonical copy that doesn't exist: {match.group(1)}")
+            error(path, f"names a canonical copy that doesn't exist: {name}")
         elif path.resolve() != canonical.resolve() and path.read_bytes() != canonical.read_bytes():
-            error(path, f"differs from its canonical copy {match.group(1)}. Edit the canonical copy, then run python3 scripts/sync_shared.py.")
+            error(path, f"differs from its canonical copy {name}. Edit the canonical copy, then run python3 scripts/sync_shared.py.")
 
     # Every guide needs a skill, except one main guide per area.
     guides_dir = ROOT / "guides"
@@ -390,7 +547,7 @@ def main() -> int:
             print(f"  - {message}")
         return 1
 
-    print(f"OK: {len(areas)} areas, {len(skills)} skills, all valid.")
+    print(f"OK: {len(areas)} areas, {len(skills)} skills" + (f", {len(plugins)} plugin{'s' if len(plugins) != 1 else ''}" if plugins else "") + ", all valid.")
     return 0
 
 

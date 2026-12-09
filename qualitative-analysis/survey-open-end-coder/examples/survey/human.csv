@@ -1,0 +1,11 @@
+response_id,codes,coder
+R001,setup_friction;templates_valued,human
+R002,access_delay,human
+R003,pricing,human
+R004,summary_preferred,human
+R005,setup_friction,human
+R006,summary_preferred,human
+R007,templates_valued,human
+R008,pricing;setup_friction,human
+R009,setup_friction;access_delay,human
+R010,summary_preferred,human

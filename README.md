@@ -14,6 +14,7 @@ Built by [Width.ai](https://width.ai). Also see our [Claude marketing skills](ht
 |---|---|
 | [Insurance](insurance/) | [Claims document automation](guides/insurance/claims-document-automation.md): reading claim files (PDFs, Xactimate estimates, spreadsheets, photos, emails), extracting claim facts with citations, reviewing and comparing estimates, and claim file reviews |
 | [Finance](finance/) | Contract fee terms: drafting fee terms from signed contracts with page and clause citations, an approval step, and keeping HubSpot deals matched to the latest signed version |
+| [Qualitative analysis](qualitative-analysis/) | [Using Claude to conduct qualitative analysis](guides/qualitative-analysis/using-claude-to-conduct-qualitative-analysis.md): interview thematic analysis, survey and NPS open-end coding, focus group framework matrices, voice-of-customer digests, grounded theory, and document content analysis, with worker agents, codebook checkpoints, agreement checks, and verified quotes. Installs as a plugin |
 
 More areas will be added as their first skills are ready.
 
@@ -32,22 +33,37 @@ Start with the main guide, **[Claims Document Automation with Claude](guides/ins
 
 - **[contract-fee-terms](finance/contract-fee-terms/)**: Reads signed contracts and amendments in approved Dropbox folders, drafts their fee terms (account, fee type, rate and basis, payment terms, channel partner and split, business line) into a Ledger with the page and clause behind each value, and writes them to the HubSpot deal only after a named approver approves. Amendments are compared with HubSpot and every difference is flagged, unusual terms are flagged instead of guessed, every HubSpot change is logged, and a script scores accuracy against hand-entered terms. ([Guide](guides/finance/contract-fee-terms.md))
 
+### Qualitative analysis
+
+Start with the main guide, **[Using Claude to Conduct Qualitative Analysis](guides/qualitative-analysis/using-claude-to-conduct-qualitative-analysis.md)**: which method each skill follows, how the skills and agents split the work, a worked example with real script output, and how to validate the results. The area installs as a plugin with seven worker agents ([how](#as-a-plugin-claude-code-and-cowork)).
+
+- **[interview-thematic-analysis](qualitative-analysis/interview-thematic-analysis/)**: Reflexive thematic analysis of interview transcripts (Braun and Clarke). Asks the four analytic decisions, flags personal data for anonymization, drafts a versioned codebook from three varied transcripts for the researcher to edit, codes every transcript in parallel, proposes codebook changes without applying them, and requires every theme to have verbatim quotes from at least two participants, checked by script. ([Guide](guides/qualitative-analysis/interview-thematic-analysis.md))
+- **[survey-open-end-coder](qualitative-analysis/survey-open-end-coder/)**: Codes open-ended survey and NPS responses at scale. Drafts 8 to 20 codes from a 10% sample, codes every response multi-label with a confidence flag, measures Cohen's kappa per code on a blind holdout, and reports percentages of respondents with the base only after agreement passes. ([Guide](guides/qualitative-analysis/survey-open-end-coder.md))
+- **[focus-group-framework-matrix](qualitative-analysis/focus-group-framework-matrix/)**: The framework method for focus groups (Ritchie and Spencer). Confirms speaker labels, indexes every turn with a stance, and charts a group-by-theme matrix where each cell is labeled consensus, majority, split, or single voice, with dissent charted and dominant speakers flagged. ([Guide](guides/qualitative-analysis/focus-group-framework-matrix.md))
+- **[voice-of-customer-synthesis](qualitative-analysis/voice-of-customer-synthesis/)**: Codes each period's tickets, reviews, and NPS comments against an owner-approved taxonomy and writes a digest of top themes, movers, and proposed themes, counting unique customers and keeping severity separate from frequency. Runs as a scheduled task. ([Guide](guides/qualitative-analysis/voice-of-customer-synthesis.md))
+- **[grounded-theory-coder](qualitative-analysis/grounded-theory-coder/)**: Grounded theory for academic studies: line-by-line open coding in batches of three to five transcripts, draft memos, axial coding into categories with properties and dimensions, an optional reliability check, REFI-QDA exports for NVivo, ATLAS.ti, and MAXQDA, and a methods draft that discloses how Claude was used. ([Guide](guides/qualitative-analysis/grounded-theory-coder.md))
+- **[document-content-analysis](qualitative-analysis/document-content-analysis/)**: Directed content analysis of policies, reports, and field notes (Hsieh and Shannon). Converts documents to pages with OCR for scans, codes each section as commits, mentions, or absent with a page and verbatim excerpt, confirms every absence with a full-text search, and builds a cross-document comparison table. ([Guide](guides/qualitative-analysis/document-content-analysis.md))
+
 ## How the repo is organized
 
 ```
 claude-frameworks/
+├── .claude-plugin/
+│   └── marketplace.json        lists the areas that install as Claude Code and Cowork plugins
 ├── <area>/                     one folder per area, such as insurance
 │   ├── README.md               what the area covers, and its skills
-│   └── <skill-name>/           one folder per skill, ready to install as-is
-│       ├── SKILL.md            the instructions Claude follows
-│       └── references/         detail Claude reads only when a step needs it
+│   ├── <skill-name>/           one folder per skill, ready to install as-is
+│   │   ├── SKILL.md            the instructions Claude follows
+│   │   └── references/         detail Claude reads only when a step needs it
+│   ├── agents/                 worker agents, in areas that are also plugins
+│   └── .claude-plugin/         plugin.json, in areas that are also plugins
 ├── guides/
 │   └── <area>/
 │       ├── <main-keyword>.md   the main guide: how the area's skills work together
 │       └── <skill-name>.md     the guide for that skill
 ├── templates/                  starting points for new skills and guides
 ├── scripts/validate.py         checks names, metadata, guides, shared code, and the indexes
-└── scripts/sync_shared.py      copies shared code into every skill that bundles it
+└── scripts/sync_shared.py      copies shared code and references into every skill that bundles them
 ```
 
 Skill folders hold only what Claude needs, so you can install one exactly as it is. Guides live in `guides/` for people to read.
@@ -62,6 +78,19 @@ Skill folders hold only what Claude needs, so you can install one exactly as it 
 4. Make sure code execution is on: **Settings → Capabilities** on Free, Pro, and Max plans, or **Organization settings → Skills** on Team and Enterprise plans.
 
 Skills you upload are private to your account until you share them. Skills turned on in your Claude settings also load in Claude Code when you sign in with the same account.
+
+### As a plugin (Claude Code and Cowork)
+
+Areas with worker agents, such as [qualitative analysis](qualitative-analysis/), also install as plugins. The plugin brings every skill in the area plus its agents, so work like coding transcripts runs in parallel.
+
+In Claude Code:
+
+```
+/plugin marketplace add Width-ai/claude-frameworks
+/plugin install qualitative-analysis@width-frameworks
+```
+
+In Claude (Cowork), go to **Customize → Plugins**, add `Width-ai/claude-frameworks` as a marketplace, and install the plugin.
 
 ### Claude Code
 
@@ -113,6 +142,10 @@ The insurance skills in this repo cover claims document automation from intake t
 - **Review:** claims-file-review lists missing documents, builds the timeline, and drafts the requests.
 
 Every number comes from code, every fact cites its page, and decisions on coverage, liability, and value stay with the claim handler.
+
+### How can Claude help with qualitative analysis?
+
+The qualitative analysis skills give Claude a named method for each kind of data: reflexive thematic analysis for interviews, codebook coding for surveys, the framework method for focus groups, a stable taxonomy for customer feedback, grounded theory for academic studies, and directed content analysis for documents. Claude does the reading (coding every file against an approved codebook, finding quotes, charting cases), and the researcher approves the codebook, decides every change, and signs off on the themes. A blind second coder measures agreement before any count is reported, and a script checks every quote against the source. See [Using Claude to Conduct Qualitative Analysis](guides/qualitative-analysis/using-claude-to-conduct-qualitative-analysis.md).
 
 ### What is a Claude skill?
 

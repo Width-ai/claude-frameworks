@@ -8,7 +8,8 @@ skills has exactly one.
 Rules the validator checks:
 - Save it as guides/<area>/<main-keyword>.md. The file name is the main keyword in kebab-case,
   such as claims-document-automation.md for "Claims Document Automation".
-- The # title and the "## What is ...?" heading both contain the main keyword.
+- The # title and the first section's question (usually "## What is <keyword>?") both contain the
+  main keyword. If "What is" reads badly, ask another question that contains it.
 - Keep the headings below, in this order.
 - Link every skill guide in the area, and the area folder.
 - Link this guide from the area README and the root README.
